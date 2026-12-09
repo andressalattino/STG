@@ -57,11 +57,39 @@ function descriptionLines(value: string, font: PDFFont, width: number) {
   if (lines.length > 3) throw new Error("PDF_TEXT_OVERFLOW");
   return lines;
 }
+
+const detailsWidth = 489;
+const detailsSize = 7.48;
+const detailsTop = 286.5;
+const footerTop = 286;
+const footerBottom = 336.6;
+const footerShift = 23;
+
+function paymentDetailLines(value: string, font: PDFFont) {
+  if (font.widthOfTextAtSize(value, detailsSize) <= detailsWidth)
+    return [value];
+  let firstLineEnd = value.length - 1;
+  while (
+    font.widthOfTextAtSize(value.slice(0, firstLineEnd), detailsSize) >
+    detailsWidth
+  ) {
+    firstLineEnd--;
+  }
+  const space = value.lastIndexOf(" ", firstLineEnd);
+  const split =
+    space > 0 &&
+    font.widthOfTextAtSize(value.slice(space + 1), detailsSize) <= detailsWidth
+      ? space
+      : firstLineEnd;
+  return [value.slice(0, split).trimEnd(), value.slice(split).trimStart()];
+}
+
 export async function renderReceiptPdf(receipt: ReceiptRecord) {
   template ??= readFile(
     path.join(process.cwd(), "assets/receipts/template-v1.pdf"),
   );
-  const doc = await PDFDocument.load(await template);
+  const templateBytes = await template;
+  const doc = await PDFDocument.load(templateBytes);
   const page = doc.getPage(0);
   if (
     doc.getPageCount() !== 1 ||
@@ -73,6 +101,18 @@ export async function renderReceiptPdf(receipt: ReceiptRecord) {
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const description = `Reserva ${receipt.reservation} - ${receipt.client} x${receipt.passengers} - ${travelDateDisplay(receipt.travelDate)} - ${receipt.destination}`;
   const lines = descriptionLines(description, regular, 488);
+  const paymentDetails = receipt.paymentDetails
+    ? paymentDetailLines(receipt.paymentDetails, regular)
+    : [];
+  // Keep the original terms and signature strip below the note on each copy.
+  const footer = paymentDetails.length
+    ? await doc.embedPage((await PDFDocument.load(templateBytes)).getPage(0), {
+        left: 49.6,
+        right: 545.4,
+        bottom: page.getHeight() - footerBottom,
+        top: page.getHeight() - footerTop,
+      })
+    : null;
   for (const offset of [0, 307.22]) {
     fitText(
       page,
@@ -118,7 +158,7 @@ export async function renderReceiptPdf(receipt: ReceiptRecord) {
     });
     if (receipt.payments?.length) {
       if (receipt.payments.length > 4) throw new Error("PDF_TEXT_OVERFLOW");
-      // Reuse the existing payment area; neither copy, signature nor travel box moves.
+      // Reuse the existing payment area for up to four methods.
       page.drawRectangle({
         x: 49,
         y: page.getHeight() - 286 - offset,
@@ -206,6 +246,47 @@ export async function renderReceiptPdf(receipt: ReceiptRecord) {
         7.48,
         "right",
       );
+    }
+    if (footer) {
+      const shiftedFooterBottom =
+        page.getHeight() - footerBottom - footerShift - offset;
+      page.drawRectangle({
+        x: 49.6,
+        y: shiftedFooterBottom,
+        width: footer.width,
+        height: footer.height + footerShift,
+        color: rgb(1, 1, 1),
+      });
+      page.drawPage(footer, { x: 49.6, y: shiftedFooterBottom });
+      page.drawRectangle({
+        x: 49.82,
+        y: page.getHeight() - detailsTop - 22 - offset,
+        width: 495.35,
+        height: 22,
+        color: rgb(1, 1, 1),
+        borderColor: rgb(0, 0, 0),
+        borderWidth: 0.5,
+      });
+      fitText(
+        page,
+        bold,
+        "Detalles de pago",
+        52.13,
+        detailsTop + 0.7 + offset,
+        200,
+        7.2,
+      );
+      paymentDetails.forEach((line, index) => {
+        fitText(
+          page,
+          regular,
+          line,
+          52.13,
+          detailsTop + 7.2 + index * 7 + offset,
+          detailsWidth,
+          detailsSize,
+        );
+      });
     }
   }
   doc.setTitle(`Recibo ${receiptNumber(receipt.number)} - STG Turismo`);

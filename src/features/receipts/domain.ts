@@ -35,6 +35,7 @@ export const paymentMethods = [
   "Tarjeta de crédito",
   "Tarjeta de débito",
 ] as const;
+export const paymentDetailsMaxLength = 120;
 export type PaymentMethod = (typeof paymentMethods)[number];
 export type ReceiptPaymentDraft = {
   method: PaymentMethod;
@@ -101,6 +102,12 @@ export const receiptInputSchema = z
         "Fecha de viaje inválida.",
       ),
     destination: cleanText(160),
+    paymentDetails: z
+      .string()
+      .trim()
+      .transform((value) => value || undefined)
+      .pipe(cleanText(paymentDetailsMaxLength).optional())
+      .optional(),
     paymentMethod: z
       .enum(["Transferencia", "Efectivo", "Tarjeta", "Otro"])
       .default("Transferencia"),

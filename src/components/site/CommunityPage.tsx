@@ -17,6 +17,7 @@ import {
   mapsUrl,
 } from "@/data/site";
 import type { Comment, PassengerPhoto } from "@/types";
+import { CommentsCarousel } from "./CommentsCarousel";
 import { Metric, PageHeader, SocialLinks } from "./shared";
 
 type CommunityPageProps = {
@@ -33,6 +34,7 @@ export function CommunityPage({
   comments,
 }: CommunityPageProps) {
   const activePhoto = passengerPhotos[activeImage] || passengerPhotos[0];
+  const hasComments = comments.length > 0;
 
   return (
     <div>
@@ -125,14 +127,20 @@ export function CommunityPage({
             text="Recuerdos compartidos y experiencias de quienes eligieron viajar con STG."
           />
 
-          <div className="mt-10 grid items-start gap-8 lg:grid-cols-[minmax(0,1.12fr)_minmax(340px,0.88fr)]">
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-gray-950 shadow-[0_25px_70px_rgba(15,23,42,0.18)] sm:aspect-[16/10] lg:aspect-[16/9]">
-              <MediaImage
-                src={activePhoto?.imageUrl || "/logo-stg.png"}
-                alt={activePhoto?.title || "Pasajeros viajando con STG"}
-                showLoading
-                className="h-full w-full object-cover opacity-95"
-              />
+          <div
+            className={`mt-8 grid gap-y-3 lg:grid-cols-2 lg:gap-x-6 ${hasComments ? "grid-rows-[1fr_1fr_auto] lg:grid-rows-[auto_auto]" : "items-start"}`}
+          >
+            <div
+              className={`relative min-h-64 overflow-hidden rounded-lg bg-gray-950 shadow-sm sm:min-h-80 lg:min-h-[23rem] ${hasComments ? "" : "aspect-[4/3] sm:aspect-[16/10] lg:aspect-video"}`}
+            >
+              <div className="absolute inset-0">
+                <MediaImage
+                  src={activePhoto?.imageUrl || "/logo-stg.png"}
+                  alt={activePhoto?.title || "Pasajeros viajando con STG"}
+                  showLoading
+                  className="h-full w-full object-cover opacity-95"
+                />
+              </div>
               {activePhoto && (
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-gray-950/85 to-transparent p-5 text-white">
                   <h2 className="text-xl font-black">{activePhoto.title}</h2>
@@ -161,21 +169,7 @@ export function CommunityPage({
               </button>
             </div>
 
-            <div className="grid gap-4">
-              {comments.map((comment) => (
-                <article
-                  key={`${comment.name}-${comment.trip}`}
-                  className="rounded-lg border border-line bg-surface p-5 shadow-[0_14px_35px_rgba(15,23,42,0.07)]"
-                >
-                  <p className="text-xs font-black uppercase tracking-[0.14em] text-stg-blue">
-                    {comment.trip}
-                  </p>
-                  <p className="mt-3 leading-7 text-muted">"{comment.text}"</p>
-                  <p className="mt-3 font-black text-foreground">
-                    {comment.name}
-                  </p>
-                </article>
-              ))}
+            <CommentsCarousel comments={comments}>
               <a
                 href={`mailto:${commentsEmail}?subject=Comentario%20o%20foto%20para%20STG`}
                 className="btn-primary"
@@ -188,7 +182,7 @@ export function CommunityPage({
                 no se abre tu aplicacion de correo, podes escribirnos
                 directamente a esa direccion.
               </p>
-            </div>
+            </CommentsCarousel>
           </div>
         </div>
       </section>

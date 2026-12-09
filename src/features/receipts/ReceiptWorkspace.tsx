@@ -397,6 +397,12 @@ export function ReceiptWorkspace({ onLogout }: { onLogout: () => void }) {
                       ) : (
                         receipt.paymentMethod
                       )}
+                      {receipt.paymentDetails && (
+                        <p className="mt-2 [overflow-wrap:anywhere]">
+                          <span className="font-bold">Detalles de pago:</span>{" "}
+                          {receipt.paymentDetails}
+                        </p>
+                      )}
                     </td>
                     <td className="font-bold tabular-nums">
                       {decimalDisplay(receipt.totalArs)}

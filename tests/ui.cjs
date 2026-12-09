@@ -298,6 +298,7 @@ const accessToken = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: userId, e
     );
     await page.getByLabel("Cotización en ARS").fill("1550");
     await page.getByLabel("N.º de reserva").fill("00126");
+    await page.getByLabel("Detalles de pago").fill("Seña, operación 12345");
     await page.getByLabel("Cantidad de pasajeros").fill("2");
     await page.getByLabel("Fecha de viaje", { exact: true }).fill("2027-02-21");
     await page.getByLabel("Destino / viaje", { exact: true }).fill("Bariloche");
@@ -330,6 +331,11 @@ const accessToken = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: userId, e
     assert.equal(savedBody.payments[1].exchangeRate, "1550.000000");
     assert.equal(savedBody.rateSource, "manual");
     assert.equal(savedBody.quoteUpdatedAt, null);
+    assert.equal(savedBody.paymentDetails, "Seña, operación 12345");
+    assert.equal(await page.getByLabel("Detalles de pago").inputValue(), "");
+    await page
+      .getByRole("cell", { name: /Detalles de pago: Seña, operación 12345/ })
+      .waitFor();
     await page.getByRole("cell", { name: /Pesos: ARS 30\.000,00/ }).waitFor();
     assert.equal(await page.locator("tbody tr").count(), 2);
     quoteFail = true;

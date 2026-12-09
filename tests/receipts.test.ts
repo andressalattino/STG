@@ -14,6 +14,7 @@ import {
   decimalDisplay,
   issuedDate,
   issuedTime,
+  paymentDetailsMaxLength,
   receiptFilename,
   receiptInputSchema,
 } from "../src/features/receipts/domain";
@@ -49,6 +50,8 @@ test("decimal amounts, ARS normalization, precision and validation", () => {
     "1.000000",
   );
   assert.equal(input({ amount: "10,50" }).amount, "10.50");
+  assert.equal(input({ paymentDetails: "   " }).paymentDetails, undefined);
+  assert.equal(input({ paymentDetails: "  Seña  " }).paymentDetails, "Seña");
   for (const invalid of [
     { amount: "-1" },
     { amount: "0" },
@@ -60,6 +63,8 @@ test("decimal amounts, ARS normalization, precision and validation", () => {
     { client: " " },
     { currency: "EUR" },
     { exchangeRate: "0" },
+    { paymentDetails: "x".repeat(paymentDetailsMaxLength + 1) },
+    { paymentDetails: "Seña\nOperación 12345" },
   ])
     assert.throws(() => input(invalid));
 });
@@ -220,8 +225,13 @@ test("database issuance is atomic, numbered, immutable and idempotent", async ()
     const first = await issueReceipt(serviceDb, firstInput, userId);
     assert.equal(first.receipt.number, 1);
     assert.equal(first.receipt.totalArs, "15400.00");
+    assert.equal(first.receipt.paymentDetails, undefined);
     assert.equal(first.replayed, false);
-    const replay = await issueReceipt(serviceDb, firstInput, userId);
+    const replay = await issueReceipt(
+      serviceDb,
+      receiptInputSchema.parse({ ...firstInput, paymentDetails: " " }),
+      userId,
+    );
     assert.equal(replay.receipt.id, first.receipt.id);
     assert.equal(replay.replayed, true);
     await assert.rejects(
@@ -292,6 +302,7 @@ test("database issuance is atomic, numbered, immutable and idempotent", async ()
       .where(eq(receiptDocuments.receiptId, first.receipt.id));
     assert.equal(originals[0].sha256, document.sha256);
     const mixedInput = input({
+      paymentDetails: "  Seña, operación 12345  ",
       payments: [
         { method: "Pesos", amount: "30000" },
         { method: "Dólares", amount: "10", exchangeRate: "1500" },
@@ -300,6 +311,12 @@ test("database issuance is atomic, numbered, immutable and idempotent", async ()
     const mixed = await issueReceipt(serviceDb, mixedInput, userId);
     assert.equal(mixed.receipt.number, 4);
     assert.equal(mixed.receipt.totalArs, "45000.00");
+    assert.equal(mixed.receipt.paymentDetails, "Seña, operación 12345");
+    const [storedMixed] = await db
+      .select()
+      .from(receipts)
+      .where(eq(receipts.id, mixed.receipt.id));
+    assert.equal(storedMixed.paymentDetails, mixed.receipt.paymentDetails);
     assert.equal(mixed.receipt.payments?.[1].exchangeRate, "1500.000000");
     assert.equal(
       (
@@ -310,6 +327,14 @@ test("database issuance is atomic, numbered, immutable and idempotent", async ()
         )
       ).receipt.id,
       mixed.receipt.id,
+    );
+    await assert.rejects(
+      issueReceipt(
+        serviceDb,
+        { ...mixedInput, paymentDetails: "Otra operación" },
+        userId,
+      ),
+      /otros datos/,
     );
     assert.equal((await db.select().from(receipts)).length, 4);
     const day = issuedDate(mixed.receipt.createdAt)
