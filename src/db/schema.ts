@@ -180,6 +180,7 @@ export const receipts = privateSchema.table("receipts", {
   travelDate: date("travel_date").notNull(),
   destination: text("destination").notNull(),
   paymentMethod: text("payment_method").notNull(),
+  paymentDetails: text("payment_details"),
   payments: jsonb("payments").$type<ReceiptPayment[]>().notNull().default([]),
   rateSource: text("rate_source").notNull(),
   quoteUpdatedAt: timestamp("quote_updated_at", { withTimezone: true }),

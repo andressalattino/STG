@@ -12,6 +12,7 @@ import {
   MessageSquare,
   PanelsTopLeft,
   Receipt,
+  Ticket,
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
@@ -68,6 +69,13 @@ const groups = [
         label: "Contratos",
         icon: FileSignature,
         description: "Generá contratos y consultá sus versiones.",
+      },
+      {
+        path: "/admin/voucher",
+        label: "Voucher",
+        icon: Ticket,
+        description:
+          "Prepará vouchers de transporte y alojamiento para imprimir.",
       },
       {
         path: "/admin/egresos",

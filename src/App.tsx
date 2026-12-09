@@ -114,6 +114,13 @@ const ContractsWorkspace = dynamic(
     ),
   { loading: AdminModuleLoading },
 );
+const VoucherWorkspace = dynamic(
+  () =>
+    import("./features/vouchers/VoucherWorkspace").then(
+      (module) => module.VoucherWorkspace,
+    ),
+  { loading: AdminModuleLoading },
+);
 const FlyersWorkspace = dynamic(
   () =>
     import("./features/flyers/FlyersWorkspace").then(
@@ -753,6 +760,9 @@ function App() {
         )}
         {isAdmin && pathname === "/admin/contratos" && (
           <ContractsWorkspace onLogout={adminLogout} />
+        )}
+        {isAdmin && pathname === "/admin/voucher" && (
+          <VoucherWorkspace onLogout={adminLogout} />
         )}
         {isAdmin && pathname === "/admin/estadisticas" && (
           <StatisticsDashboard onLogout={adminLogout} />

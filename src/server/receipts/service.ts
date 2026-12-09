@@ -27,6 +27,7 @@ export function publicReceipt(
     travelDate: row.travelDate,
     destination: row.destination,
     paymentMethod: row.paymentMethod as ReceiptRecord["paymentMethod"],
+    paymentDetails: row.paymentDetails ?? undefined,
     payments: row.payments,
     rateSource: row.rateSource as ReceiptRecord["rateSource"],
     quoteUpdatedAt: row.quoteUpdatedAt?.toISOString() ?? null,
@@ -77,7 +78,11 @@ export async function issueReceipt(
       .values({
         ...values,
         payments: payments ?? [],
-        templateVersion: payments?.length ? "v2-payments" : "v1",
+        templateVersion: input.paymentDetails
+          ? "v3-payment-details"
+          : payments?.length
+            ? "v2-payments"
+            : "v1",
         requestId,
         fingerprint,
         number: counter.nextNumber,

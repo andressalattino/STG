@@ -8,6 +8,7 @@ import {
   issuedDate,
   issuedTime,
   type PaymentMethod,
+  paymentDetailsMaxLength,
   paymentMethods,
   type Quote,
   type ReceiptInput,
@@ -22,6 +23,7 @@ const blank = {
   passengers: "1",
   travelDate: "",
   destination: "",
+  paymentDetails: "",
 };
 export function ReceiptForm({
   enabled,
@@ -371,6 +373,29 @@ export function ReceiptForm({
               {rateError}
             </p>
           )}
+        </div>
+        <div className="receipt-field">
+          <label htmlFor="receipt-payment-details">
+            Detalles de pago <span className="text-muted">(opcional)</span>
+          </label>
+          <input
+            id="receipt-payment-details"
+            name="paymentDetails"
+            className="admin-input"
+            maxLength={paymentDetailsMaxLength}
+            value={form.paymentDetails}
+            onChange={(e) =>
+              setForm({ ...form, paymentDetails: e.target.value })
+            }
+            placeholder="Ej. Seña, operación 12345"
+            aria-describedby="receipt-payment-details-help"
+          />
+          <p
+            id="receipt-payment-details-help"
+            className="text-xs font-normal text-muted"
+          >
+            Se imprime en las dos copias del recibo.
+          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="receipt-field">
